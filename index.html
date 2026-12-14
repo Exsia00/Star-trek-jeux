@@ -2,7 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Star Trek">
 <title>Star Trek, le jeu de plateau</title>
 <meta name="claude:search" content="Jeu de plateau Star Trek jouable sur tablette, de 2 à 6 joueurs qui se passent l'appareil. On lance le dé, les vaisseaux avancent sur une carte stellaire, avec sauts sporiques, trou noir, prisons et cartes Q et M. Scotty. Interface sombre façon console LCARS, jeu de l'oie spatial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -515,6 +523,11 @@ setDie(6);
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.players && !s.over) { G = s; G.pend = null; G.marks = null; } } catch (e) {}
 if (G) { draw(); idle(); setTimeout(() => focusOn(P(), true), 50); } else { say("Bienvenue à bord !"); setup(); }
 window.__G = () => G;
+}
+</script>
+<script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
 </body>

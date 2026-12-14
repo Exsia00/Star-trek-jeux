@@ -1,0 +1,30 @@
+// Appli hors ligne : on cherche toujours la version la plus récente sur Internet d'abord,
+// et on utilise la copie gardée sur l'appareil seulement sans connexion.
+const CACHE = "star-trek-jeu";
+const FILES = ["./", "index.html", "data.js", "board.svg", "manifest.webmanifest",
+  "img/ent.png", "img/entb.png", "img/entc.png", "img/entd.png", "img/disc.png",
+  "img/qback.jpg", "img/qdos.jpg", "img/scback.jpg", "img/scdos.jpg",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))));
+  self.skipWaiting();
+});
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(e.request, { cache: "no-cache" });
+      if (res.ok || res.type === "opaque") cache.put(e.request, res.clone());
+      return res;
+    } catch (err) {
+      const hit = await cache.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      if (e.request.mode === "navigate") return cache.match("./");
+      throw err;
+    }
+  })());
+});
