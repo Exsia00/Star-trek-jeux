@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Trek, le jeu de plateau</title>
+<meta name="claude:search" content="Jeu de plateau Star Trek jouable sur tablette, de 2 à 6 joueurs qui se passent l'appareil. On lance le dé, les vaisseaux avancent sur une carte stellaire, avec sauts sporiques, trou noir, prisons et cartes Q et M. Scotty. Interface sombre façon console LCARS, jeu de l'oie spatial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f2e9d8;--or:#ff9900;--pk:#cc99cc;--bl:#9999ff;--rd:#e05a5a;--gr:#8fd16a;--q:#d9b3ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Antonio,"Arial Narrow",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:10px 22px;min-height:48px;background:var(--or);color:#000;font-weight:700;letter-spacing:.5px;font-size:20px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{background:var(--rd)}button.gr{background:var(--gr)}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#top{display:flex;align-items:center;gap:10px;padding:8px 12px}
+#top .cap{background:var(--or);height:36px;width:60px;border-radius:18px 0 0 18px}
+#top h1{margin:0;font-size:26px;letter-spacing:1px;color:var(--or);font-weight:700;white-space:nowrap}
+#top .bar{flex:1;height:14px;background:var(--pk);border-radius:0 7px 7px 0}
+#top button{min-height:44px;padding:4px 16px;font-size:16px}#bIn,#bOut{width:48px;padding:0;font-size:24px}
+#wrap{position:relative;flex:1 1 0;overflow:auto;-webkit-overflow-scrolling:touch;background:#05070f}
+#stage{position:relative;height:calc(100% * var(--z,2));aspect-ratio:2400/1050}
+#wrap.all #stage{width:100%;height:auto}
+#stage img,#stage svg{position:absolute;inset:0;width:100%;height:100%}
+#panel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-top:4px solid var(--or)}
+#who{display:flex;align-items:center;gap:10px}
+#who .tok{width:56px;height:56px;border-radius:50%;border:4px solid;background:#111 center/80% no-repeat}
+#who b{font-size:26px;display:block;line-height:1}
+#who small{color:#bbb;font-size:15px}
+#msg{font-size:19px;min-height:2.6em}
+#fx{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#fx span{font-size:14px;padding:2px 10px;border-radius:10px;background:#222;border-left:6px solid var(--c)}
+#acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#die{width:72px;height:72px;border-radius:14px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;box-shadow:0 0 0 4px var(--or)}
+#die i{width:13px;height:13px;border-radius:50%;background:#111;place-self:center;visibility:hidden}
+#die.roll{animation:sh 1.1s}
+@keyframes sh{0%,100%{transform:rotate(0)}25%{transform:rotate(18deg) scale(1.1)}75%{transform:rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){#die.roll{animation:none}}
+@media(max-width:700px){#panel{grid-template-columns:1fr}#acts{justify-content:flex-start}#top h1{font-size:20px}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.modal.on{display:flex}
+.box{background:#0b0b12;border:4px solid var(--or);border-radius:28px 8px 28px 8px;padding:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.box h2{margin:0 0 10px;color:var(--or);font-size:30px;line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.card{border-radius:16px;padding:16px;border:4px solid var(--c);background:radial-gradient(circle at 30% 20%,#1d2a55,#070b1c 75%);max-width:360px;margin:0 auto}
+.card.sc{background:linear-gradient(160deg,#1c1410,#0a0806 70%)}
+.card .lab{display:flex;justify-content:space-between;background:var(--c);color:#111;border-radius:10px;padding:4px 12px;font-weight:700;font-size:18px;letter-spacing:2px}
+.card h3{color:#ffd27a;font-size:26px;margin:10px 0 6px;line-height:1.1}
+.card p{margin:0 0 10px;color:#c9d3f5;font-family:"DejaVu Sans",Arial,sans-serif;font-size:15px;line-height:1.35}
+.card .eff{background:rgba(255,255,255,.1);border-left:5px solid var(--c);padding:8px 10px;border-radius:6px;font-size:20px;font-weight:700;color:#fff}
+.card .src{font-size:13px;color:#9fb0e0;margin-top:8px;font-family:"DejaVu Sans",Arial,sans-serif}
+.back{width:250px;aspect-ratio:5/7;margin:0 auto;border-radius:14px;background:#000 center/cover no-repeat;animation:fl 1s;box-shadow:0 0 24px var(--c)}
+@keyframes fl{from{transform:rotateY(90deg)}to{transform:none}}
+.setup label{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:20px}
+.setup input{font:inherit;font-size:18px;padding:8px 10px;border-radius:10px;border:2px solid #555;background:#111;color:#fff;width:100%}
+.ships{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.ship{border:3px solid #333;border-radius:14px;padding:8px;text-align:center;background:#111}
+.ship.on{border-color:var(--c);background:#1a1a24}
+.ship .im{height:60px;background:center/contain no-repeat}
+.ship input{margin-top:6px;font-size:16px;padding:6px}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;text-align:center}.duel b{display:block;font-size:24px;margin-bottom:8px}.duel button{margin-top:12px}
+.die2{width:90px;height:90px;margin:0 auto;border-radius:16px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;box-shadow:0 0 0 4px var(--or)}.die2 i{width:16px;height:16px;border-radius:50%;background:#111;place-self:center}
+.log{font-size:15px;color:#bbb;max-height:40vh;overflow:auto;font-family:"DejaVu Sans",Arial,sans-serif}
+.log div{padding:2px 0;border-bottom:1px solid #222}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><div class="cap"></div><h1>STAR TREK · LE JEU</h1><div class="bar"></div>
+    <button class="alt" id="bOut" aria-label="Dézoomer">−</button><button class="alt" id="bIn" aria-label="Zoomer">+</button><button class="alt" id="bZoom">Tout le plateau</button><button class="pk" id="bLog">Journal</button><button class="rd" id="bNew">Nouvelle partie</button></div>
+  <div id="wrap"><div id="stage"><img id="board" src="board.svg" alt="Plateau Star Trek"><svg id="ov" viewBox="0 0 2400 1050"></svg></div></div>
+  <div id="panel">
+    <div id="who"><div class="tok" id="wTok"></div><div><b id="wName">…</b><small id="wSub"></small></div></div>
+    <div><div id="msg">Chargement du plateau…</div><div id="fx"></div></div>
+    <div id="acts"><div id="die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="btns"></div></div>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<script src="data.js"></script>
+<script>
+{
+const D = DATA, $ = s => document.querySelector(s);
+const SHIPS = [
+  {id:"a", name:"Enterprise-A", img:"img/ent.png", c:"#ff9900"},
+  {id:"b", name:"Enterprise-B", img:"img/entb.png", c:"#9999ff"},
+  {id:"c", name:"Enterprise-C", img:"img/entc.png", c:"#e05a5a"},
+  {id:"d", name:"Enterprise-D", img:"img/entd.png", c:"#8fd16a"},
+  {id:"dis", name:"Discovery", img:"img/disc.png", c:"#55c8ff"},
+  {id:"voy", name:"Voyager", img:"", c:"#cc99cc"}];
+const DELTA = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80"><path d="M30,2 C40,30 48,52 58,78 C46,66 38,60 30,58 C22,60 14,66 2,78 C12,52 20,30 30,2 Z" fill="#e2b23a"/></svg>');
+const shipImg = s => s.img || DELTA;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = t => +((t.match(/\d+/) || [0])[0]);
+const KEY = "st-jeu-v1";
+const PILES = {q: [D.W / 3 + 352, 545], s: [D.W / 3 + 502, 545]};
+let G = null, busy = false;
+
+// ---------- cartes ----------
+// Q : index -> effet
+const QFX = ["+3","choose","+4","+10","again","keepJail","keepAnti","armes","keepPromise","-7","-4","skip","duel","skip","swap","-6","-5","-2"];
+// Scotty : [code, valeur, durée]
+const SFX = [["mod",-2,4],["noshort",0,5],["plasma",0,3],["six",0,3],["max3",0,3],["even",0,3],["notele",0,4],["mod",-1,5],["surch",-1,3],
+             ["mod",2,3],["shield",0,3],["miracle",0,0],["best2",0,3],["tele5",0,4],["mod",1,5],["half",0,4],["double",0,2],["rescueKeep",0,0]];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const deck = n => shuffle([...Array(n).keys()]);
+
+// ---------- état ----------
+const P = () => G.players[G.cur];
+const cell = pos => D.tracks[pos[0]][pos[1]];
+const has = (p, c) => p.fx.some(f => f.c === c);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
+function log(t) { G.log.push(t); if (G.log.length > 300) G.log.shift(); }
+function say(t) { $("#msg").innerHTML = t; }
+
+// ---------- dessin ----------
+function xy(p) {
+  if (p.done) return D.fin;
+  if (p.jail) return p.jail === "fed" ? D.fedBox : D.klBox;
+  const c = cell(p.pos); return [c[0], c[1]];
+}
+function draw() {
+  const ov = $("#ov"); let h = "";
+  for (const k of ["q", "s"]) {
+    const [x, y] = PILES[k], left = G[k === "q" ? "qd" : "sd"].length || 18, on = G.pend === k;
+    for (let j = 3; j >= 0; j--) h += `<rect x="${x + 5 + j * 2.5}" y="${y + 5 + j * 2.5}" width="125" height="175" rx="9" fill="#000" stroke="#555" stroke-width="1"/>`;
+    h += `<g class="pile" data-k="${k}" style="cursor:pointer"><image href="img/${k === "q" ? "qdos" : "scdos"}.jpg" x="${x + 5}" y="${y + 5}" width="125" height="175" preserveAspectRatio="none"/>` +
+      (on ? `<rect x="${x + 1}" y="${y + 1}" width="133" height="183" rx="11" fill="none" stroke="#fff" stroke-width="5"><animate attributeName="stroke-opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></rect>` : "") +
+      `<circle cx="${x + 122}" cy="${y + 12}" r="15" fill="#000" stroke="#fff" stroke-width="2"/><text x="${x + 122}" y="${y + 17}" font-size="15" text-anchor="middle" fill="#fff" font-family="Antonio,sans-serif">${left}</text></g>`;
+  }
+  // surbrillance de la case du joueur courant
+  const cp = P();
+  if (!cp.jail && !cp.done) { const [x, y] = xy(cp); h += `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 6"><animate attributeName="r" values="40;48;40" dur="1.6s" repeatCount="indefinite"/></circle>`; }
+  // regroupe les pions par position
+  const groups = {};
+  G.players.forEach((p, i) => { const k = xy(p).join(","); (groups[k] = groups[k] || []).push(i); });
+  for (const k in groups) {
+    const [x, y] = k.split(",").map(Number), g = groups[k];
+    g.forEach((i, j) => {
+      const p = G.players[i], s = SHIPS[p.ship], n = g.length;
+      const a = n > 1 ? (j / n) * Math.PI * 2 - Math.PI / 2 : 0, r = n > 1 ? 24 : 0;
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, R = i === G.cur ? 30 : 25;
+      h += `<g><circle cx="${px}" cy="${py}" r="${R}" fill="#0b0b12" stroke="${s.c}" stroke-width="5"/>` +
+           `<image href="${shipImg(s)}" x="${px - R * .8}" y="${py - R * .8}" width="${R * 1.6}" height="${R * 1.6}" preserveAspectRatio="xMidYMid meet"/></g>`;
+    });
+  }
+  if (G.marks) for (const [x, y, n] of G.marks) h += `<g class="mk" data-n="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="38" fill="#fff" fill-opacity=".01" stroke="#c58cff" stroke-width="4" stroke-dasharray="8 5"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></circle><circle cx="${x + 30}" cy="${y - 30}" r="15" fill="#9b59d0" stroke="#fff" stroke-width="3"/><text x="${x + 30}" y="${y - 23}" font-size="19" font-weight="700" text-anchor="middle" fill="#fff" font-family="Antonio,sans-serif">${n}</text></g>`;
+  ov.innerHTML = h;
+  ov.querySelectorAll(".mk").forEach(el => el.onclick = () => { if (G.choose) G.choose(+el.dataset.n); });
+  ov.querySelectorAll(".pile").forEach(el => el.onclick = () => { if (G.pick && G.pend === el.dataset.k) G.pick(); });
+  // panneau
+  const s = SHIPS[cp.ship];
+  $("#wTok").style.borderColor = s.c; $("#wTok").style.backgroundImage = `url("${shipImg(s)}")`;
+  $("#wName").textContent = cp.name; $("#wName").style.color = s.c;
+  $("#wSub").textContent = s.name + (cp.jail ? " · en prison" : "") + (cp.skip ? ` · passe ${cp.skip} tour${cp.skip > 1 ? "s" : ""}` : "");
+  const keep = cp.keep.map(k => ({keepJail:"Sortie de prison (Q)", keepAnti:"Anomalie d'anti-temps (Q)", miracle:"Faiseur de miracles", rescue:"Scotty à la rescousse"}[k]));
+  $("#fx").innerHTML = cp.fx.map(f => `<span style="--c:${f.bad ? "var(--rd)" : "var(--gr)"}">${esc(f.t)} · ${f.n} tour${f.n > 1 ? "s" : ""}</span>`).join("") +
+    (cp.promise ? `<span style="--c:var(--q)">Promesse à Picard</span>` : "") +
+    keep.map(t => `<span style="--c:var(--q)">Carte gardée : ${esc(t)}</span>`).join("");
+  save();
+}
+function focusOn(p, now) {
+  const w = $("#wrap"); if (w.classList.contains("all")) return;
+  const [x, y] = xy(p), st = $("#stage");
+  w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: now ? "auto" : "smooth"});
+}
+function setDie(n) {
+  const on = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n] || [];
+  [...$("#die").children].forEach((d, i) => d.style.visibility = on.includes(i) ? "visible" : "hidden");
+}
+function buttons(list) {
+  $("#btns").innerHTML = list.map((b, i) => `<button id="b${i}" class="${b.cl || ""}" ${b.off ? "disabled" : ""}>${esc(b.t)}</button>`).join("");
+  list.forEach((b, i) => $("#b" + i).onclick = () => { if (!busy) b.f(); });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function modal(html, btns) {
+  return new Promise(res => {
+    $("#mbox").innerHTML = html + `<div class="row">${btns.map((b, i) => `<button id="m${i}" class="${b.cl || ""}">${esc(b.t)}</button>`).join("")}</div>`;
+    $("#modal").classList.add("on");
+    btns.forEach((b, i) => $("#m" + i).onclick = () => { $("#modal").classList.remove("on"); res(b.v); });
+  });
+}
+
+// ---------- déplacements ----------
+function next(pos, branch, dir) {
+  let [t, i] = pos; i += dir;
+  if (t === "a") { if (i >= D.tracks.a.length) return branch ? [branch, 0] : "fork"; if (i < 0) return ["a", 0]; return ["a", i]; }
+  if (i < 0) return ["a", D.tracks.a.length - 1];
+  if (i >= D.tracks[t].length) return "fin";
+  return [t, i];
+}
+async function chooseBranch(p) {
+  const no = has(p, "noshort");
+  const v = await modal(`<h2>Embranchement</h2><p>${esc(p.name)}, choisis ta route.</p>` +
+    (no ? `<p>Tes boucliers sont en panne : la Nébuleuse des Badlands est trop dangereuse pour toi.</p>` : ""),
+    [{t: "Chemin normal", v: "n", cl: "alt"}].concat(no ? [] : [{t: "Nébuleuse des Badlands", v: "s", cl: "rd"}]));
+  p.branch = v; log(`${p.name} prend ${v === "n" ? "le chemin normal" : "la Nébuleuse des Badlands"}.`);
+}
+// avance de n cases (n<0 : recule), case par case, sans effet de case
+async function walk(p, n, anim = true) {
+  const dir = n < 0 ? -1 : 1;
+  for (let k = 0; k < Math.abs(n); k++) {
+    let nx = next(p.pos, p.branch, dir);
+    if (nx === "fork") { await chooseBranch(p); nx = next(p.pos, p.branch, dir); }
+    if (nx === "fin") { p.done = true; draw(); return; }
+    // en reculant sur une branche on revient sur la piste commune
+    p.pos = nx;
+    if (anim) { draw(); focusOn(p); await wait(380); }
+  }
+  draw();
+}
+function blockBack(p, isCard) {
+  if (has(p, "shield")) { log(`Les boucliers renforcés protègent ${p.name}.`); return "Les boucliers renforcés te protègent !"; }
+  if (p.promise) { log(`La promesse de Q protège ${p.name}.`); return "La promesse de Q te protège : rien ne peut te faire reculer."; }
+  const a = p.keep.indexOf("keepAnti");
+  if (a >= 0) { p.keep.splice(a, 1); log(`${p.name} utilise l'anomalie d'anti-temps.`); return "Ta carte « Anomalie d'anti-temps » annule l'effet, puis tu la défausses."; }
+  return null;
+}
+async function back(p, n, fromCell) {
+  if (fromCell && has(p, "half")) n = Math.floor(n / 2);
+  await walk(p, -n);
+}
+
+// ---------- cases ----------
+// déplacement d'une case ou d'une carte : la case d'arrivée s'active aussi (3 fois de suite au plus)
+async function chain(p, n, depth) {
+  await walk(p, n);
+  if (!p.done && !p.jail && depth < 3) { await wait(600); await land(p, depth + 1); }
+}
+async function land(p, depth = 0) {
+  if (p.done) return;
+  const [ , , k, t] = cell(p.pos);
+  if ((k === "spore" || k === "spore2") ) {
+    if (has(p, "notele")) { say("Saut sporique… mais ton téléporteur est en panne. Rien ne se passe."); return; }
+    const L = D.links.find(l => l.some(e => e[0] === p.pos[0] && e[1] === p.pos[1]));
+    const to = L.find(e => !(e[0] === p.pos[0] && e[1] === p.pos[1]));
+    say("Saut sporique activé ! Ton vaisseau saute à travers le réseau mycélien."); await wait(1100);
+    p.pos = [to[0], to[1]]; p.branch = to[0] === "a" ? null : to[0]; draw(); focusOn(p); log(`${p.name} fait un saut sporique.`); return;
+  }
+  if (k === "hole" && p.pos[0] === D.hole[0][0] && p.pos[1] === D.hole[0][1]) {
+    if (has(p, "notele")) { say("Le trou noir t'attire… mais ton téléporteur en panne t'en empêche."); return; }
+    say("Trou noir ! Tu ressors de l'autre côté."); await wait(1100);
+    p.pos = D.hole[1].slice(); draw(); focusOn(p); log(`${p.name} traverse le trou noir.`); return;
+  }
+  if (k === "fwd") { const n = num(t); say(`${t} !`); log(`${p.name} : ${t}.`); await wait(1000); await chain(p, n, depth); return; }
+  if (k === "back") {
+    const b = blockBack(p, false); if (b) { say(b); return; }
+    let n = num(t); if (has(p, "half")) n = Math.floor(n / 2);
+    say(`${t}${has(p, "half") ? " (senseurs : seulement " + n + ")" : ""}.`); log(`${p.name} : ${t}.`); await wait(1000); await chain(p, -n, depth); return;
+  }
+  if (k === "skip") { p.skip += 1; say(`${t}.`); log(`${p.name} : ${t}.`); return; }
+  if (k === "borg") { p.skip += 3; say("Assimilé par les Borgs ! Tu perds 3 tours."); log(`${p.name} est assimilé par les Borgs.`); return; }
+  if (k === "prison" || k === "kprison") {
+    const r = p.keep.indexOf("rescue");
+    if (r >= 0) {
+      p.keep.splice(r, 1);
+      p.fx.push({c: "mod", v: 1, n: 3, t: "Scotty à la rescousse (+1)", bad: false});
+      if (p === P()) G.again = true;
+      draw(); focusOn(p);
+      say("Scotty à la rescousse ! Tu ne restes pas en prison : relance le dé tout de suite, avec +1 pendant 2 tours.");
+      log(`${p.name} sort tout de suite de prison grâce à Scotty.`); return;
+    }
+    p.jail = k === "prison" ? "fed" : "kl"; p.jt = 0; draw();
+    say(k === "prison" ? "Direction la Prison de la Fédération ! Fais un 6 pour sortir, ou attends 3 tours." : "Capturé ! Direction Rura Penthe, la prison klingonne. Fais un 6 pour sortir, ou attends 3 tours.");
+    log(`${p.name} va en prison ${k === "prison" ? "de la Fédération" : "klingonne"}.`); return;
+  }
+  if (k === "q") { await drawQ(p, depth); return; }
+  if (k === "eng") { await drawS(p); return; }
+}
+function qCardHtml(i) {
+  const [kind, title, story, eff, series, ep, year] = D.q[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
+  return `<div class="card" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "MALUS"}</span><span style="font-style:italic;font-family:serif">Q</span></div>
+  <h3>${esc(title)}</h3><p>${esc(story)}</p><div class="eff">${esc(eff)}</div><div class="src">Star Trek : ${esc(series)} · « ${esc(ep)} » · ${esc(year)}</div></div>`;
+}
+function sCardHtml(i) {
+  const [kind, sys, title, eff, dur] = D.sc[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
+  return `<div class="card sc" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "AVARIE"}</span><span style="font-size:13px;letter-spacing:0">${esc(sys.toUpperCase())}</span></div>
+  <p style="color:#e2b23a;margin:8px 0 0;font-size:12px;letter-spacing:1px">RAPPORT DE M. SCOTTY · INGÉNIERIE</p><h3>${esc(title)}</h3><div class="eff">${esc(eff)}</div><p style="margin-top:10px;color:#e2b23a">Durée : <b>${esc(dur)}</b></p></div>`;
+}
+const pick = (name, src) => { if (!G[name].length) G[name] = deck(src.length); return G[name].pop(); };
+async function flipBack(img, c) {
+  const k = img.includes("qdos") ? "q" : "s";
+  G.pend = k; draw(); focusPile(k);
+  say(k === "q" ? "Une visite de Q ! Touche le paquet mauve sur le plateau pour piger une carte." : "Message de l'ingénierie ! Touche le paquet orange sur le plateau pour piger une carte.");
+  busy = false;
+  await new Promise(res => { G.pick = res; buttons([{t: "Piger une carte", cl: k === "q" ? "pk" : "", f: res}]); });
+  busy = true; G.pend = null; G.pick = null; buttons([]); draw();
+  $("#mbox").innerHTML = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
+  $("#modal").classList.add("on"); await wait(1600); $("#modal").classList.remove("on");
+}
+function focusPile(k) {
+  const w = $("#wrap"); if (w.classList.contains("all")) return;
+  const st = $("#stage"), x = PILES[k][0] + 67, y = PILES[k][1] + 92;
+  w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: "smooth"});
+}
+async function chooseOnBoard(p) {
+  // cases d'arrivée possibles (1 à 6), numérotées sur le plateau
+  const marks = []; let heads = [[p.pos, p.branch]];
+  for (let n = 1; n <= 6; n++) {
+    const nh = [];
+    for (const [pos, br] of heads) {
+      const q = next(pos, br, 1);
+      if (q === "fin") { marks.push([D.fin[0], D.fin[1], n]); continue; }
+      if (q === "fork") { for (const b of ["n", "s"]) { const c = cell([b, 0]); marks.push([c[0], c[1], n]); nh.push([[b, 0], b]); } continue; }
+      const c = cell(q); marks.push([c[0], c[1], n]); nh.push([q, br]);
+    }
+    heads = nh; if (!heads.length) break;
+  }
+  G.marks = marks; draw(); focusOn(p);
+  say("Pouvoirs de Q : choisis de combien de cases avancer. Les cases possibles sont numérotées sur le plateau.");
+  busy = false;
+  const n = await new Promise(res => { G.choose = res; buttons([1,2,3,4,5,6].map(v => ({t: String(v), cl: "gr", f: () => res(v)}))); });
+  busy = true; G.marks = null; G.choose = null; buttons([]); draw();
+  return n;
+}
+async function choosePlayer(title, txt, exclude) {
+  const opts = G.players.map((p, i) => ({p, i})).filter(o => !o.p.done && !exclude.includes(o.i));
+  if (!opts.length) return -1;
+  return modal(`<h2>${esc(title)}</h2><p>${esc(txt)}</p>`, opts.map(o => ({t: o.p.name, v: o.i, cl: "alt"})));
+}
+async function drawQ(p, depth) {
+  await flipBack("img/qdos.jpg", "var(--q)");
+  const i = pick("qd", D.q), fx = QFX[i], bad = D.q[i][0] !== "bonus";
+  log(`${p.name} pige la carte Q « ${D.q[i][1]} ».`);
+  if (bad) {
+    const b = (fx[0] === "-" ) ? blockBack(p, true) : (has(p, "shield") ? blockBack(p, true) : (() => { const a = p.keep.indexOf("keepAnti"); if (a >= 0) { p.keep.splice(a, 1); return "Ta carte « Anomalie d'anti-temps » annule cette carte, puis tu la défausses."; } return null; })());
+    if (b) { await modal(qCardHtml(i) + `<p style="margin-top:12px">${esc(b)}</p>`, [{t: "Ouf !", v: 1}]); say(b); return; }
+  }
+  await modal(qCardHtml(i), [{t: "Appliquer", v: 1}]);
+  if (/^[+-]\d+$/.test(fx)) { say(D.q[i][3]); await chain(p, +fx, depth); return; }
+  if (fx === "choose") {
+    const n = await chooseOnBoard(p);
+    say(`Tu avances de ${n} case${n > 1 ? "s" : ""}.`); await chain(p, n, depth); return;
+  }
+  if (fx === "again") { if (p === P()) G.again = true; say("Une seconde chance : rejoue tout de suite !"); return; }
+  if (fx === "keepJail" || fx === "keepAnti") { p.keep.push(fx); say("Tu gardes cette carte."); return; }
+  if (fx === "keepPromise") { p.promise = true; say("Jusqu'à ton prochain tour, rien ne peut te faire reculer."); return; }
+  if (fx === "armes") {
+    await chain(p, 3, depth);
+    const j = await choosePlayer("Les armes du Continuum", "Choisis le joueur qui recule de 3 cases.", [G.cur]);
+    if (j >= 0) { const o = G.players[j], b = o.jail ? "Il est en prison, il ne bouge pas." : blockBack(o, true);
+      if (b) say(`${o.name} est protégé.`); else { say(`${o.name} recule de 3 cases.`); await chain(o, -3, depth); } log(`${o.name} recule de 3 (armes Q).`); }
+    return;
+  }
+  if (fx === "skip") { p.skip += 1; say("Tu passes ton prochain tour."); return; }
+  if (fx === "duel") {
+    const j = (G.cur - 1 + G.players.length) % G.players.length, o = G.players[j];
+    const [a, b] = await duel(p, o);
+    let loser = a < b ? p : b < a ? o : null;
+    await modal(`<h2>Combat de boxe</h2><p style="font-size:22px">${esc(p.name)} : <b>${a}</b> · ${esc(o.name)} : <b>${b}</b></p><p style="font-size:22px">${loser ? esc(loser.name) + " est envoyé au tapis et recule de 3 cases !" : "Égalité ! Personne ne recule."}</p>`, [{t: "OK", v: 1}]);
+    if (loser && !loser.jail && !loser.done) { const bb = blockBack(loser, true); if (!bb) await chain(loser, -3, depth); }
+    say(loser ? `${loser.name} perd le duel.` : "Égalité au duel."); log(`Duel : ${a} contre ${b}.`); return;
+  }
+  if (fx === "swap") {
+    const L = G.players[(G.cur + 1) % G.players.length];
+    const j = await choosePlayer("Pièces d'échecs", `${L.name} choisit avec qui ${p.name} échange sa place.`, [G.cur]);
+    if (j >= 0) { const o = G.players[j]; [p.pos, o.pos] = [o.pos, p.pos]; [p.branch, o.branch] = [o.branch, p.branch]; [p.jail, o.jail] = [o.jail, p.jail];
+      say(`${p.name} et ${o.name} échangent leurs places.`); log(`${p.name} échange avec ${o.name}.`); draw(); }
+  }
+}
+// combat de boxe : chaque joueur touche son propre dé
+const DOTS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const dieHtml = (id, n) => `<div class="die2" id="${id}">${[...Array(9).keys()].map(i => `<i style="visibility:${(DOTS[n] || []).includes(i) ? "visible" : "hidden"}"></i>`).join("")}</div>`;
+function duel(p, o) {
+  return new Promise(res => {
+    const r = [0, 0], who = [p, o];
+    $("#mbox").innerHTML = `<h2>Combat de boxe !</h2><p>Chaque boxeur touche son dé. Le plus petit résultat recule de 3 cases.</p>
+      <div class="duel">${who.map((q, k) => `<div><b style="color:${SHIPS[q.ship].c}">${esc(q.name)}</b>${dieHtml("dd" + k, 0)}<button id="dl${k}">Lancer</button></div>`).join("")}</div>`;
+    $("#modal").classList.add("on");
+    [0, 1].forEach(k => $("#dl" + k).onclick = async () => {
+      $("#dl" + k).disabled = true; let v = 1; const d = $("#dd" + k);
+      for (let t = 0; t < 10; t++) { v = 1 + (Math.random() * 6 | 0); d.outerHTML = dieHtml("dd" + k, v); await wait(60 + t * 12); }
+      r[k] = v; if (r[0] && r[1]) { await wait(900); $("#modal").classList.remove("on"); res(r); }
+    });
+  });
+}
+async function drawS(p) {
+  await flipBack("img/scdos.jpg", "#e2b23a");
+  const i = pick("sd", D.sc), [code, val, dur] = SFX[i], bad = D.sc[i][0] !== "bonus";
+  log(`${p.name} pige la carte M. Scotty « ${D.sc[i][2]} ».`);
+  if (bad) {
+    let b = has(p, "shield") ? "Les boucliers renforcés te protègent !" : null;
+    if (!b) { const a = p.keep.indexOf("keepAnti"); if (a >= 0) { p.keep.splice(a, 1); b = "Ta carte « Anomalie d'anti-temps » annule cette avarie."; } }
+    if (!b) { const m = p.keep.indexOf("miracle"); if (m >= 0) { p.keep.splice(m, 1); b = "Le faiseur de miracles répare tout ! Tu défausses les deux cartes."; } }
+    if (b) { await modal(sCardHtml(i) + `<p style="margin-top:12px">${esc(b)}</p>`, [{t: "Ouf !", v: 1}]); say(b); return; }
+  }
+  await modal(sCardHtml(i), [{t: "Appliquer", v: 1}]);
+  if (code === "miracle") {
+    const m = p.fx.findIndex(f => f.bad);
+    if (m >= 0) { say(`Scotty répare « ${p.fx[m].t} » !`); p.fx.splice(m, 1); } else { p.keep.push("miracle"); say("Tu gardes Scotty pour la prochaine avarie."); }
+    return;
+  }
+  if (code === "surch") p.skip += 1;
+  if (code === "rescueKeep") { p.keep.push("rescue"); say("Tu gardes Scotty pour ta prochaine prison."); draw(); return; }
+  p.fx.push({c: code, v: val, n: dur, t: D.sc[i][2], bad});
+  say(`${D.sc[i][3]} (${dur})`); draw();
+}
+
+// ---------- tour ----------
+function endTurn(p, tick = true) {
+  if (tick) { p.fx.forEach(f => f.n--); const gone = p.fx.filter(f => f.n <= 0); p.fx = p.fx.filter(f => f.n > 0); gone.forEach(f => log(`${p.name} : fin de « ${f.t} ».`)); }
+  if (p.done) return win(p);
+  if (G.again) { G.again = false; draw(); return idle(); }
+  G.cur = (G.cur + 1) % G.players.length; G.turn++;
+  const n = P(); n.promise = false;
+  draw(); focusOn(n); idle();
+}
+function idle() {
+  const p = P();
+  if (p.skip) { say(`${esc(p.name)} doit passer son tour.`); return buttons([{t: "Passer mon tour", f: () => { p.skip--; log(`${p.name} passe son tour.`); endTurn(p); }}]); }
+  if (p.jail) {
+    const b = [{t: "Lancer (un 6 pour sortir)", f: roll}];
+    if (p.keep.includes("keepJail")) b.push({t: "Utiliser la carte de Q", cl: "pk", f: () => { p.keep.splice(p.keep.indexOf("keepJail"), 1); free(p); say("Le dernier cadeau de Q te libère !"); idle(); }});
+    const left = 3 - (p.jt || 0);
+    say(`${esc(p.name)} est en prison. Fais un 6 pour sortir, sinon tu sors tout seul dans ${left} tour${left > 1 ? "s" : ""}.`); return buttons(b);
+  }
+  const b = [{t: "Lancer le dé", f: roll}];
+  if (has(p, "tele5")) b.push({t: "Téléporter 5 cases", cl: "gr", f: tele});
+  say(`À toi, ${esc(p.name)} ! Touche « Lancer le dé ».`); buttons(b);
+}
+function free(p) { p.jail = null; /* on repart de la case prison où on a été capturé */ log(`${p.name} sort de prison.`); draw(); focusOn(p); }
+async function rollDie() {
+  const d = $("#die"); d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll");
+  let v = 1; for (let k = 0; k < 10; k++) { v = 1 + (Math.random() * 6 | 0); setDie(v); await wait(60 + k * 12); }
+  await wait(500);
+  return v;
+}
+async function tele() {
+  busy = true; buttons([]); const p = P();
+  p.fx = p.fx.filter(f => f.c !== "tele5"); say("Téléportation de 5 cases !"); log(`${p.name} se téléporte de 5 cases.`);
+  await walk(p, 5); await afterMove(p); busy = false;
+}
+async function roll() {
+  busy = true; buttons([]); const p = P();
+  let d = await rollDie(), note = [];
+  if (p.jail) {
+    log(`${p.name} en prison fait ${d}.`); p.jt = (p.jt || 0) + 1;
+    if (d === 6) { say("Un 6 ! Tu es libéré. Tu repartiras de ta case prison au prochain tour."); free(p); }
+    else if (p.jt >= 3) { say(`Tu fais ${d}. Tes 3 tours en prison sont finis : tu es libéré ! Tu repartiras de ta case prison au prochain tour.`); free(p); }
+    else say(`Tu fais ${d}. Tu restes en prison (encore ${3 - p.jt} tour${3 - p.jt > 1 ? "s" : ""} au plus).`); busy = false; return endTurn(p);
+  }
+  if (has(p, "best2")) { const e = await rollDie(); note.push(`2 dés : ${d} et ${e}`); d = Math.max(d, e); setDie(d); }
+  let m = d;
+  if (has(p, "even") && d % 2) { say(`Tu fais ${d}. Moteurs à impulsion hors ligne : il faut un chiffre pair. Tu restes sur place.`); log(`${p.name} fait ${d} (impair, bloqué).`); busy = false; return endTurn(p); }
+  if (has(p, "six") && d === 6) { m = -6; note.push("réacteur instable : tu recules de 6"); }
+  else {
+    if (has(p, "max3") && m > 3) { m = 3; note.push("dilithium fissuré : max 3"); }
+    const add = p.fx.filter(f => ["mod", "surch", "rescue"].includes(f.c)).reduce((s, f) => s + f.v, 0);
+    if (add) { m += add; note.push(`${add > 0 ? "+" : ""}${add} (M. Scotty)`); }
+    m = Math.max(1, m);
+    if (has(p, "double")) { m *= 2; note.push("distorsion maximale : ×2"); }
+  }
+  say(`Tu fais <b>${d}</b>${note.length ? " · " + note.join(" · ") + ` → <b>${m}</b>` : ""}.`);
+  log(`${p.name} lance ${d}${m !== d ? " (effet : " + m + ")" : ""}.`);
+  if (m < 0) { const b = blockBack(p); if (b) say(b); else await walk(p, m); }
+  else await walk(p, m);
+  await afterMove(p); busy = false;
+}
+async function afterMove(p) {
+  await wait(500);
+  if (!p.done) await land(p);
+  if (!p.done && !p.jail && has(p, "plasma")) { await wait(300); const b = blockBack(p); if (!b) { log(`${p.name} : fuite de plasma, recule d'une case.`); await chain(p, -1, 0); } }
+  endTurn(p);
+}
+async function win(p) {
+  draw(); buttons([{t: "Nouvelle partie", f: setup}]);
+  say(`🏆 ${esc(p.name)} arrive au bout du voyage et gagne la partie !`);
+  log(`${p.name} gagne au tour ${Math.ceil((G.turn + 1) / G.players.length)} !`);
+  G.over = true; save();
+  await modal(`<h2>Victoire !</h2><p style="font-size:22px">${esc(p.name)} et l'${esc(SHIPS[p.ship].name)} ont atteint la fin du voyage.</p><p>« Engagez ! »</p>`, [{t: "Nouvelle partie", v: 1}]);
+  setup();
+}
+
+// ---------- installation ----------
+async function setup() {
+  let sel = [0, 3], names = {};
+  const render = () => {
+    $("#mbox").innerHTML = `<div class="setup"><h2>Nouvelle partie</h2><p>Touchez un vaisseau pour l'ajouter (2 à 6 joueurs), puis écrivez le nom du capitaine.</p>
+    <div class="ships">${SHIPS.map((s, i) => `<div class="ship ${sel.includes(i) ? "on" : ""}" style="--c:${s.c}" data-i="${i}"><div class="im" style="background-image:url('${shipImg(s)}')"></div><div style="color:${s.c}">${s.name}</div>
+    ${sel.includes(i) ? `<input data-n="${i}" value="${esc(names[i] || "Joueur " + (sel.indexOf(i) + 1))}" aria-label="Nom du joueur">` : ""}</div>`).join("")}</div>
+    <div class="row"><button id="go" ${sel.length < 2 ? "disabled" : ""}>Engagez !</button>${G && !G.over ? `<button class="alt" id="cancel">Reprendre la partie</button>` : ""}</div></div>`;
+    $("#mbox").querySelectorAll(".ship").forEach(el => el.onclick = e => {
+      if (e.target.tagName === "INPUT") return;
+      const i = +el.dataset.i; sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 6 ? [...sel, i] : sel; render();
+    });
+    $("#mbox").querySelectorAll("input").forEach(el => el.oninput = () => names[el.dataset.n] = el.value);
+    $("#go").onclick = () => {
+      $("#mbox").querySelectorAll("input").forEach(el => names[el.dataset.n] = el.value);
+      G = {players: shuffle(sel.slice()).map(i => ({name: (names[i] || "").trim() || SHIPS[i].name, ship: i, pos: ["a", 0], branch: null, jail: null, skip: 0, fx: [], keep: [], promise: false, done: false})),
+           cur: 0, turn: 0, qd: deck(D.q.length), sd: deck(D.sc.length), log: [], again: false, over: false};
+      log("Nouvelle partie. Ordre : " + G.players.map(p => p.name).join(", ") + ".");
+      $("#modal").classList.remove("on"); draw(); focusOn(P()); idle();
+    };
+    const c = $("#cancel"); if (c) c.onclick = () => { $("#modal").classList.remove("on"); draw(); idle(); };
+  };
+  render(); $("#modal").classList.add("on");
+}
+$("#bNew").onclick = () => { if (!busy) setup(); };
+const ZL = [1, 1.5, 2, 2.6, 3.3];
+let zi = 2; try { const r = localStorage.getItem(KEY + "-z"); if (r !== null && +r >= 0 && +r < ZL.length) zi = +r; } catch (e) {}
+function setZ(d) {
+  zi = Math.max(0, Math.min(ZL.length - 1, zi + d)); $("#stage").style.setProperty("--z", ZL[zi]);
+  try { localStorage.setItem(KEY + "-z", zi); } catch (e) {}
+  const w = $("#wrap"); if (w.classList.contains("all")) { w.classList.remove("all"); $("#bZoom").textContent = "Tout le plateau"; }
+  if (G) setTimeout(() => focusOn(P(), true), 30);
+}
+$("#bIn").onclick = () => setZ(1); $("#bOut").onclick = () => setZ(-1);
+setZ(0);
+$("#bZoom").onclick = () => { const a = $("#wrap").classList.toggle("all"); $("#bZoom").textContent = a ? "Suivre le vaisseau" : "Tout le plateau"; if (G) setTimeout(() => focusOn(P()), 50); };
+$("#bLog").onclick = () => G && modal(`<h2>Journal de bord</h2><div class="log">${G.log.slice().reverse().map(t => `<div>${esc(t)}</div>`).join("")}</div>`, [{t: "Fermer", v: 1}]);
+setDie(6);
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.players && !s.over) { G = s; G.pend = null; G.marks = null; } } catch (e) {}
+if (G) { draw(); idle(); setTimeout(() => focusOn(P(), true), 50); } else { say("Bienvenue à bord !"); setup(); }
+window.__G = () => G;
+}
+</script>
+</body>
+</html>
