@@ -2,7 +2,7 @@
 // et on utilise la copie gardée sur l'appareil seulement sans connexion.
 const CACHE = "star-trek-jeu";
 const FILES = ["./", "index.html", "data.js", "board.svg", "manifest.webmanifest",
-  "img/ent.png", "img/entb.png", "img/entc.png", "img/entd.png", "img/disc.png",
+  "img/pion_a.png", "img/pion_b.png", "img/pion_c.png", "img/pion_d.png", "img/pion_dis.png", "img/pion_voy.png",
   "img/qback.jpg", "img/qdos.jpg", "img/scback.jpg", "img/scdos.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
