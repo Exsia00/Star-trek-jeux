@@ -88,11 +88,13 @@ if (renderer) {
     if (ok.join() !== before && window.ships3d.redraw) window.ships3d.redraw();
   }
 
+  let prevCam = "";
+  const camMoved = () => { const c = cam.left + "," + cam.top + "," + cam.right; const m = c !== prevCam; prevCam = c; return m; };
   function place() {
     const W = wrap.getBoundingClientRect(), S = stage.getBoundingClientRect();
     cv.style.left = W.left + "px"; cv.style.top = W.top + "px";
     cv.style.width = W.width + "px"; cv.style.height = W.height + "px";
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // assez net pour des pions, bien plus léger pour la tablette
     if (cv.width !== Math.round(W.width * dpr) || cv.height !== Math.round(W.height * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(W.width, W.height, false); }
     const k = 2400 / S.width;     // unités du plateau par pixel
     cam.left = (W.left - S.left) * k; cam.right = (W.right - S.left) * k;
@@ -100,13 +102,16 @@ if (renderer) {
     cam.updateProjectionMatrix();
   }
 
-  let last = performance.now();
+  // économie d'énergie : 60 images/s quand un vaisseau se déplace, 20 quand ils flottent sur place
+  let last = performance.now(), calm = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (calm && now - last < 48) { requestAnimationFrame(frame); return; }
+    const dt = Math.min(0.06, (now - last) / 1000); last = now;
     const hide = document.querySelector("#modal.on");
     cv.style.visibility = hide ? "hidden" : "visible";
     if (!hide) {
       place();
+      let moving = false;
       for (const s of ships.values()) {
         const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
         if (d > 3) s.h = Math.atan2(-dy, dx);                // le nez suit le chemin
@@ -118,13 +123,17 @@ if (renderer) {
         s.s += ((s.big ? 1.15 : 1) - s.s) * a;
         s.root.position.set(s.x, -s.y + 6 + Math.sin(s.ph) * 3, 0);   // flotte doucement
         s.root.scale.setScalar(s.s);
+        if (d > 0.5 || Math.abs(dh) > 0.01 || Math.abs((s.big ? 1.15 : 1) - s.s) > 0.005) moving = true;
       }
+      calm = !moving && !camMoved();
       renderer.render(scene, cam);
     }
     requestAnimationFrame(frame);
   }
 
-  window.ships3d.set = list => { targets = list; sync(); };
+  wrap.addEventListener("scroll", () => { calm = 0; }, {passive: true});   // le plateau défile : pions collés au plateau
+  window.addEventListener("resize", () => { calm = 0; });
+  window.ships3d.set = list => { targets = list; calm = 0; sync(); };
   if (window.ships3d.pending) window.ships3d.set(window.ships3d.pending);
   requestAnimationFrame(frame);
 }

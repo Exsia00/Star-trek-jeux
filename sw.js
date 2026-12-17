@@ -1,7 +1,7 @@
 // Appli hors ligne : on cherche toujours la version la plus récente sur Internet d'abord,
 // et on utilise la copie gardée sur l'appareil seulement sans connexion.
 const CACHE = "star-trek-jeu";
-const FILES = ["./", "index.html", "data.js", "board.svg", "manifest.webmanifest",
+const FILES = ["./", "index.html", "data.js", "board.webp", "manifest.webmanifest",
   "img/pion_a.png", "img/pion_b.png", "img/pion_c.png", "img/pion_d.png", "img/pion_dis.png", "img/pion_voy.png",
   "ships3d.js", "dice3d.js", "lib/three.module.min.js", "pions/a.js", "pions/b.js", "pions/c.js", "pions/d.js", "pions/dis.js", "pions/voy.js",
   "img/carte_a.jpg", "img/carte_b.jpg", "img/carte_c.jpg", "img/carte_d.jpg", "img/carte_dis.jpg", "img/carte_voy.jpg",
