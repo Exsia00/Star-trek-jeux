@@ -33,7 +33,9 @@ if (renderer) {
 
   async function load(i) {
     if (geo[i] || wanted.has(i)) return; wanted.add(i);
-    const buf = await (await fetch(`pions/${FILES[i]}.bin`)).arrayBuffer();
+    const b64 = (await import(`./pions/${FILES[i]}.js`)).default;
+    const bin = atob(b64), buf = new Uint8Array(bin.length).buffer, u8 = new Uint8Array(buf);
+    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
     const [nv, nt] = new Uint32Array(buf, 0, 2);
     const pos = new Float32Array(buf, 8, nv * 3);
     const idx = nv > 65535 ? new Uint32Array(buf, 8 + nv * 12, nt * 3) : new Uint16Array(buf, 8 + nv * 12, nt * 3);
