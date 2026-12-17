@@ -89,6 +89,14 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 .ship .im{height:60px;background:center/contain no-repeat}
 .ship .pw{font:12px/1.25 "DejaVu Sans",Arial,sans-serif;color:#ccd;margin:4px 0 2px}.ship .pw b{color:#fff}
 .ship input{margin-top:6px;font-size:16px;padding:6px}
+.ship .vc{min-height:34px;padding:2px 12px;font-size:14px;margin-top:4px;background:var(--c);color:#000}
+#who{cursor:pointer}#who small .vc{color:var(--or)}
+#cardv{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(0,0,0,.82);padding:16px}
+#cardv.on{display:flex}
+#cardv .cw{position:relative;height:min(78vh,calc((100vw - 32px) * 1.4));aspect-ratio:5/7;animation:cvIn .45s cubic-bezier(.2,.8,.3,1.2)}
+#cardv img{width:100%;height:100%;border-radius:4%;box-shadow:0 0 40px var(--c),0 10px 30px #000}
+#cardv .used{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-14deg);border:6px solid #e05a5a;color:#e05a5a;background:rgba(0,0,0,.55);font-size:44px;font-weight:700;letter-spacing:3px;padding:2px 18px;border-radius:12px}
+@keyframes cvIn{from{transform:rotateY(90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .duel{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;text-align:center}.duel b{display:block;font-size:24px;margin-bottom:8px}.duel button{margin-top:12px}
 .die2{width:90px;height:90px;margin:0 auto;border-radius:16px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;box-shadow:0 0 0 4px var(--or)}.die2 i{width:16px;height:16px;border-radius:50%;background:#111;place-self:center}
 .log{font-size:15px;color:#bbb;max-height:40vh;overflow:auto;font-family:"DejaVu Sans",Arial,sans-serif}
@@ -101,7 +109,7 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
     <button class="alt" id="bOut" aria-label="Dézoomer">−</button><button class="alt" id="bIn" aria-label="Zoomer">+</button><button class="alt" id="bZoom">Tout le plateau</button><button class="pk" id="bLog">Journal</button><button class="rd" id="bNew">Nouvelle partie</button></div>
   <div id="wrap"><div id="stage"><img id="board" src="board.svg" alt="Plateau Star Trek"><svg id="ov" viewBox="0 0 2400 1050"></svg></div></div>
   <div id="panel">
-    <div id="who"><div class="tok" id="wTok"></div><div><b id="wName">…</b><small id="wSub"></small></div></div>
+    <div id="who" title="Voir la carte de ton vaisseau"><div class="tok" id="wTok"></div><div><b id="wName">…</b><small id="wSub"></small></div></div>
     <div><div id="msg">Chargement du plateau…</div><div id="fx"></div></div>
     <div id="acts"><div id="die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="btns"></div></div>
   </div>
@@ -130,6 +138,13 @@ const POW = [
   {n: "Le jouet préféré de Q", d: "Une fois par partie, refuse une carte Q malus et pige-en une autre.", once: true},
   {n: "Moteur sporique", d: "Tu peux refuser n'importe quel saut sporique."},
   {n: "Pilote des Badlands", d: "Dans les Badlands, tu ne recules que de la moitié des cases « Recule »."}];
+// grande carte de vaisseau (mêmes cartes que la version imprimée)
+function showCard(i, used) {
+  const v = $("#cardv"), s = SHIPS[i];
+  v.style.setProperty("--c", s.c);
+  v.innerHTML = `<div class="cw"><img src="img/carte_${s.id}.jpg" alt="Carte ${esc(s.name)} : ${esc(POW[i].n)}. ${esc(POW[i].d)}">${used ? `<div class="used">UTILISÉ</div>` : ""}</div><button>Fermer</button>`;
+  v.classList.add("on"); v.onclick = () => v.classList.remove("on");
+}
 let BOT = false;
 let TW = 3, VOY = "half";   // bonus du transwarp (Enterprise-B)   // parties automatiques (simulations) : pas d'animation, choix faits par l'ordinateur
 const S3 = window.ships3d = window.ships3d || {ok: []};   // pions 3D (ships3d.js)
@@ -200,7 +215,8 @@ function draw() {
   const s = SHIPS[cp.ship];
   $("#wTok").style.borderColor = s.c; $("#wTok").style.backgroundImage = `url("${shipImg(s)}")`;
   $("#wName").textContent = cp.name; $("#wName").style.color = s.c;
-  $("#wSub").textContent = s.name + ` · ${POW[cp.ship].n}${POW[cp.ship].once ? (cp.used ? " (utilisé)" : " (dispo)") : ""}` + (cp.jail ? " · en prison" : "") + (cp.skip ? ` · passe ${cp.skip} tour${cp.skip > 1 ? "s" : ""}` : "");
+  $("#wSub").innerHTML = esc(s.name) + ` · <span class="vc">🃏 ${esc(POW[cp.ship].n)}</span>${POW[cp.ship].once ? (cp.used ? " (utilisé)" : " (dispo)") : ""}` + (cp.jail ? " · en prison" : "") + (cp.skip ? ` · passe ${cp.skip} tour${cp.skip > 1 ? "s" : ""}` : "");
+  $("#who").onclick = () => showCard(cp.ship, POW[cp.ship].once && cp.used);
   const keep = cp.keep.map(k => ({keepJail:"Sortie de prison (Q)", keepAnti:"Anomalie d'anti-temps (Q)", miracle:"Faiseur de miracles", rescue:"Scotty à la rescousse"}[k]));
   $("#fx").innerHTML = cp.fx.map(f => `<span style="--c:${f.bad ? "var(--rd)" : "var(--gr)"}">${esc(f.t)} · ${f.n} tour${f.n > 1 ? "s" : ""}</span>`).join("") +
     (cp.promise ? `<span style="--c:var(--q)">Promesse à Picard</span>` : "") +
@@ -667,11 +683,12 @@ async function setup() {
   let sel = [0, 3], names = {};
   const render = () => {
     $("#mbox").innerHTML = `<div class="setup"><h2>Nouvelle partie</h2><p>Touchez un vaisseau pour l'ajouter (2 à 6 joueurs), puis écrivez le nom du capitaine.</p>
-    <div class="ships">${SHIPS.map((s, i) => `<div class="ship ${sel.includes(i) ? "on" : ""}" style="--c:${s.c}" data-i="${i}"><div class="im" style="background-image:url('${shipImg(s)}')"></div><div style="color:${s.c}">${s.name}</div><div class="pw"><b>${POW[i].n}</b> · ${POW[i].d}</div>
+    <div class="ships">${SHIPS.map((s, i) => `<div class="ship ${sel.includes(i) ? "on" : ""}" style="--c:${s.c}" data-i="${i}"><div class="im" style="background-image:url('${shipImg(s)}')"></div><div style="color:${s.c}">${s.name}</div><div class="pw"><b>${POW[i].n}</b> · ${POW[i].d}</div><button class="vc" data-v="${i}">🃏 Voir la carte</button>
     ${sel.includes(i) ? `<input data-n="${i}" value="${esc(names[i] || "Joueur " + (sel.indexOf(i) + 1))}" aria-label="Nom du joueur">` : ""}</div>`).join("")}</div>
     <div class="row"><button id="go" ${sel.length < 2 ? "disabled" : ""}>Engagez !</button>${G && !G.over ? `<button class="alt" id="cancel">Reprendre la partie</button>` : ""}</div></div>`;
     $("#mbox").querySelectorAll(".ship").forEach(el => el.onclick = e => {
       if (e.target.tagName === "INPUT") return;
+      if (e.target.dataset.v) { showCard(+e.target.dataset.v); return; }
       const i = +el.dataset.i; sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 6 ? [...sel, i] : sel; render();
     });
     $("#mbox").querySelectorAll("input").forEach(el => el.oninput = () => names[el.dataset.n] = el.value);
@@ -710,5 +727,6 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
+<div id="cardv" role="dialog" aria-label="Carte de vaisseau"></div>
 </body>
 </html>
