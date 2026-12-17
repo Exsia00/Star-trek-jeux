@@ -195,10 +195,32 @@ function draw() {
     keep.map(t => `<span style="--c:var(--q)">Carte gardée : ${esc(t)}</span>`).join("");
   save();
 }
-function focusOn(p, now) {
+// caméra douce : glisse en continu vers sa cible ; pendant un déplacement (soft) elle ne bouge
+// que si le vaisseau approche du bord de l'écran, puis le recentre d'un seul mouvement
+let camT = null, camRun = false;
+function camLoop() {
+  const w = $("#wrap");
+  if (!camT) { camRun = false; return; }
+  const dl = camT.l - w.scrollLeft, dt = camT.t - w.scrollTop;
+  if (Math.abs(dl) < 1 && Math.abs(dt) < 1) { w.scrollTo(camT.l, camT.t); camT = null; camRun = false; return; }
+  w.scrollTo(w.scrollLeft + dl * 0.09, w.scrollTop + dt * 0.09);
+  requestAnimationFrame(camLoop);
+}
+["pointerdown", "wheel", "touchstart"].forEach(e => $("#wrap").addEventListener(e, () => camT = null, {passive: true}));
+function focusOn(p, now, soft) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
   const [x, y] = xy(p), st = $("#stage");
-  w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: now ? "auto" : "smooth"});
+  const sx = x / D.W * st.clientWidth, sy = y / D.H * st.clientHeight;
+  if (soft) {
+    // zone calme au centre : tant que le vaisseau y reste, la caméra ne bouge pas
+    const cl = camT ? camT.l : w.scrollLeft, ct = camT ? camT.t : w.scrollTop;
+    const rx = (sx - cl) / w.clientWidth, ry = (sy - ct) / w.clientHeight;
+    if (rx > .22 && rx < .78 && ry > .22 && ry < .78) return;
+  }
+  const l = Math.max(0, Math.min(st.clientWidth - w.clientWidth, sx - w.clientWidth / 2));
+  const t = Math.max(0, Math.min(st.clientHeight - w.clientHeight, sy - w.clientHeight / 2));
+  if (now) { camT = null; w.scrollTo(l, t); return; }
+  camT = {l, t}; if (!camRun) { camRun = true; requestAnimationFrame(camLoop); }
 }
 function setDie(n) {
   const on = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n] || [];
@@ -252,7 +274,7 @@ async function walk(p, n, anim = true) {
     if (nx === "fin") { p.done = true; draw(); return; }
     // en reculant sur une branche on revient sur la piste commune
     p.pos = nx;
-    if (anim) { draw(); focusOn(p); await wait(380); }
+    if (anim) { draw(); focusOn(p, false, true); await wait(380); }
   }
   draw();
 }
@@ -344,6 +366,7 @@ async function flipBack(img, c) {
 }
 function focusPile(k) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
+  camT = null;
   const st = $("#stage"), x = PILES[k][0] + 67, y = PILES[k][1] + 92;
   w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: "smooth"});
 }
