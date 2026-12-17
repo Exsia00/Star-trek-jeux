@@ -66,6 +66,17 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 .card .src{font-size:13px;color:#9fb0e0;margin-top:8px;font-family:"DejaVu Sans",Arial,sans-serif}
 .back{box-sizing:border-box;width:min(300px,78vw);aspect-ratio:5/7;margin:0 auto;border-radius:14px;background:#000 center/cover no-repeat;animation:fl 1s;box-shadow:0 0 24px var(--c)}
 @keyframes fl{from{transform:rotateY(90deg)}to{transform:none}}
+.flip{perspective:1400px;width:min(300px,78vw);margin:0 auto}
+.flip .fin{position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,1.35,.5,1)}
+.flip .fin>.back,.flip .ff{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .ff{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip.go .fin{transform:rotateY(180deg);animation:lift 1s}
+.flip.go .fin>.back{animation:none}
+@keyframes lift{0%{scale:1}45%{scale:1.12}100%{scale:1}}
+.after{opacity:1}
+.flip.go+.after{animation:aft 1.3s both}
+@keyframes aft{0%,70%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.flip .fin{transition:none}.flip.go .fin{animation:none}}
 .setup label{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:20px}
 .setup input{font:inherit;font-size:18px;padding:8px 10px;border-radius:10px;border:2px solid #555;background:#111;color:#fff;width:100%}
 .ships{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
@@ -194,9 +205,17 @@ function buttons(list) {
   list.forEach((b, i) => $("#b" + i).onclick = () => { if (!busy) b.f(); });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let FLIP = null;   // dos de la carte qu'on vient de piger, à retourner
 function modal(html, btns) {
   return new Promise(res => {
-    $("#mbox").innerHTML = html + `<div class="row">${btns.map((b, i) => `<button id="m${i}" class="${b.cl || ""}">${esc(b.t)}</button>`).join("")}</div>`;
+    const row = `<div class="row">${btns.map((b, i) => `<button id="m${i}" class="${b.cl || ""}">${esc(b.t)}</button>`).join("")}</div>`;
+    const cut = html.indexOf("<!--/card-->");
+    if (FLIP && cut > 0) {
+      // retournement 3D : dos -> face texte
+      $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}<div class="ff">${html.slice(0, cut)}</div></div></div><div class="after">${html.slice(cut)}${row}</div>`;
+      FLIP = null; void $("#mbox").offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => $("#mbox .flip").classList.add("go")));
+    } else { FLIP = null; $("#mbox").innerHTML = html + row; }
     $("#modal").classList.add("on");
     btns.forEach((b, i) => $("#m" + i).onclick = () => { $("#modal").classList.remove("on"); res(b.v); });
   });
@@ -297,12 +316,12 @@ async function land(p, depth = 0) {
 function qCardHtml(i) {
   const [kind, title, story, eff, series, ep, year] = D.q[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
   return `<div class="card" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "MALUS"}</span><span style="font-style:italic;font-family:serif">Q</span></div>
-  <h3>${esc(title)}</h3><p>${esc(story)}</p><div class="eff">${esc(eff)}</div><div class="src">Star Trek : ${esc(series)} · « ${esc(ep)} » · ${esc(year)}</div></div>`;
+  <h3>${esc(title)}</h3><p>${esc(story)}</p><div class="eff">${esc(eff)}</div><div class="src">Star Trek : ${esc(series)} · « ${esc(ep)} » · ${esc(year)}</div></div><!--/card-->`;
 }
 function sCardHtml(i) {
   const [kind, sys, title, eff, dur] = D.sc[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
   return `<div class="card sc" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "AVARIE"}</span><span style="font-size:13px;letter-spacing:0">${esc(sys.toUpperCase())}</span></div>
-  <p style="color:#e2b23a;margin:8px 0 0;font-size:12px;letter-spacing:1px">RAPPORT DE M. SCOTTY · INGÉNIERIE</p><h3>${esc(title)}</h3><div class="eff">${esc(eff)}</div><p style="margin-top:10px;color:#e2b23a">Durée : <b>${esc(dur)}</b></p></div>`;
+  <p style="color:#e2b23a;margin:8px 0 0;font-size:12px;letter-spacing:1px">RAPPORT DE M. SCOTTY · INGÉNIERIE</p><h3>${esc(title)}</h3><div class="eff">${esc(eff)}</div><p style="margin-top:10px;color:#e2b23a">Durée : <b>${esc(dur)}</b></p></div><!--/card-->`;
 }
 const pick = (name, src) => { if (!G[name].length) G[name] = deck(src.length); return G[name].pop(); };
 async function flipBack(img, c) {
@@ -312,8 +331,10 @@ async function flipBack(img, c) {
   busy = false;
   await new Promise(res => { G.pick = res; buttons([{t: "Piger une carte", cl: k === "q" ? "pk" : "", f: res}]); });
   busy = true; G.pend = null; G.pick = null; buttons([]); draw();
-  $("#mbox").innerHTML = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
-  $("#modal").classList.add("on"); await wait(1600); $("#modal").classList.remove("on");
+  // la carte arrive face cachée, puis se retourne dans modal()
+  FLIP = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
+  $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}</div></div>`;
+  $("#modal").classList.add("on"); await wait(1100);
 }
 function focusPile(k) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
