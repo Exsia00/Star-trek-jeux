@@ -36,7 +36,7 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 #stage img,#stage svg{position:absolute;inset:0;width:100%;height:100%}
 #panel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-top:4px solid var(--or)}
 #who{display:flex;align-items:center;gap:10px}
-#who .tok{width:56px;height:56px;border-radius:50%;border:4px solid;background:#111 center/80% no-repeat}
+#who .tok{width:56px;height:56px;border-radius:50%;border:4px solid;background:#111 center/92% no-repeat}
 #who b{font-size:26px;display:block;line-height:1}
 #who small{color:#bbb;font-size:15px}
 #msg{font-size:19px;min-height:2.6em}
@@ -54,15 +54,33 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 .box{background:#0b0b12;border:4px solid var(--or);border-radius:28px 8px 28px 8px;padding:22px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
 .box h2{margin:0 0 10px;color:var(--or);font-size:30px;line-height:1.1}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.card{border-radius:16px;padding:16px;border:4px solid var(--c);background:radial-gradient(circle at 30% 20%,#1d2a55,#070b1c 75%);max-width:360px;margin:0 auto}
+/* face texte et dos : même format, carte à jouer 2,5 x 3,5 po */
+.card{box-sizing:border-box;width:min(300px,78vw);aspect-ratio:5/7;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;padding:14px;border:4px solid var(--c);background:radial-gradient(circle at 30% 20%,#1d2a55,#070b1c 75%);margin:0 auto;box-shadow:0 0 24px var(--c)}
+.card .src{margin-top:auto!important;padding-top:6px}
+.card h3{font-size:22px!important}.card p{font-size:13.5px!important;line-height:1.3!important}.card .eff{font-size:17px!important}
 .card.sc{background:linear-gradient(160deg,#1c1410,#0a0806 70%)}
 .card .lab{display:flex;justify-content:space-between;background:var(--c);color:#111;border-radius:10px;padding:4px 12px;font-weight:700;font-size:18px;letter-spacing:2px}
 .card h3{color:#ffd27a;font-size:26px;margin:10px 0 6px;line-height:1.1}
 .card p{margin:0 0 10px;color:#c9d3f5;font-family:"DejaVu Sans",Arial,sans-serif;font-size:15px;line-height:1.35}
 .card .eff{background:rgba(255,255,255,.1);border-left:5px solid var(--c);padding:8px 10px;border-radius:6px;font-size:20px;font-weight:700;color:#fff}
 .card .src{font-size:13px;color:#9fb0e0;margin-top:8px;font-family:"DejaVu Sans",Arial,sans-serif}
-.back{width:250px;aspect-ratio:5/7;margin:0 auto;border-radius:14px;background:#000 center/cover no-repeat;animation:fl 1s;box-shadow:0 0 24px var(--c)}
+.back{box-sizing:border-box;width:min(300px,78vw);aspect-ratio:5/7;margin:0 auto;border-radius:14px;background:#000 center/cover no-repeat;animation:fl 1s;box-shadow:0 0 24px var(--c)}
 @keyframes fl{from{transform:rotateY(90deg)}to{transform:none}}
+.flip{perspective:1400px;width:min(300px,78vw);margin:0 auto}
+.flip .fin{position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,1.35,.5,1)}
+.flip .fin>.back,.flip .ff{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .ff{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip.go .fin{transform:rotateY(180deg);animation:lift 1s}
+.flip.go .fin>.back{animation:none}
+@keyframes lift{0%{scale:1}45%{scale:1.12}100%{scale:1}}
+.flip{cursor:pointer}
+.flip:not(.go) .fin>.back{animation:fl 1s,pulse 1.6s 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 46px var(--c)}}
+.flip:not(.go)+.after{display:none}
+.flip.go+.after{animation:aft 1.3s both}
+.turn{justify-content:center}
+@keyframes aft{0%,70%{opacity:0}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.flip .fin{transition:none}.flip.go .fin{animation:none}}
 .setup label{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:20px}
 .setup input{font:inherit;font-size:18px;padding:8px 10px;border-radius:10px;border:2px solid #555;background:#111;color:#fff;width:100%}
 .ships{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
@@ -89,18 +107,22 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 </div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="data.js"></script>
+<script type="module" src="ships3d.js"></script>
+<script type="module" src="dice3d.js"></script>
 <script>
 {
 const D = DATA, $ = s => document.querySelector(s);
 const SHIPS = [
-  {id:"a", name:"Enterprise-A", img:"img/ent.png", c:"#ff9900"},
-  {id:"b", name:"Enterprise-B", img:"img/entb.png", c:"#9999ff"},
-  {id:"c", name:"Enterprise-C", img:"img/entc.png", c:"#e05a5a"},
-  {id:"d", name:"Enterprise-D", img:"img/entd.png", c:"#8fd16a"},
-  {id:"dis", name:"Discovery", img:"img/disc.png", c:"#55c8ff"},
-  {id:"voy", name:"Voyager", img:"", c:"#cc99cc"}];
+  {id:"a", name:"Enterprise-A", img:"img/pion_a.png", c:"#efc23a"},
+  {id:"b", name:"Enterprise-B", img:"img/pion_b.png", c:"#df55bd"},
+  {id:"c", name:"Enterprise-C", img:"img/pion_c.png", c:"#de4040"},
+  {id:"d", name:"Enterprise-D", img:"img/pion_d.png", c:"#44cc6c"},
+  {id:"dis", name:"Discovery", img:"img/pion_dis.png", c:"#2f9ede"},
+  {id:"voy", name:"Voyager", img:"img/pion_voy.png", c:"#9a60dc"}];
 const DELTA = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80"><path d="M30,2 C40,30 48,52 58,78 C46,66 38,60 30,58 C22,60 14,66 2,78 C12,52 20,30 30,2 Z" fill="#e2b23a"/></svg>');
 const shipImg = s => s.img || DELTA;
+const S3 = window.ships3d = window.ships3d || {ok: []};   // pions 3D (ships3d.js)
+S3.redraw = () => { if (G) draw(); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = t => +((t.match(/\d+/) || [0])[0]);
 const KEY = "st-jeu-v1";
@@ -143,18 +165,21 @@ function draw() {
   const cp = P();
   if (!cp.jail && !cp.done) { const [x, y] = xy(cp); h += `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 6"><animate attributeName="r" values="40;48;40" dur="1.6s" repeatCount="indefinite"/></circle>`; }
   // regroupe les pions par position
-  const groups = {};
+  const groups = {}, tk = [];
   G.players.forEach((p, i) => { const k = xy(p).join(","); (groups[k] = groups[k] || []).push(i); });
   for (const k in groups) {
     const [x, y] = k.split(",").map(Number), g = groups[k];
     g.forEach((i, j) => {
       const p = G.players[i], s = SHIPS[p.ship], n = g.length;
-      const a = n > 1 ? (j / n) * Math.PI * 2 - Math.PI / 2 : 0, r = n > 1 ? 24 : 0;
+      const a = n > 1 ? (j / n) * Math.PI * 2 - Math.PI / 2 : 0, r = n > 1 ? 34 : 0;
       const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, R = i === G.cur ? 30 : 25;
-      h += `<g><circle cx="${px}" cy="${py}" r="${R}" fill="#0b0b12" stroke="${s.c}" stroke-width="5"/>` +
-           `<image href="${shipImg(s)}" x="${px - R * .8}" y="${py - R * .8}" width="${R * 1.6}" height="${R * 1.6}" preserveAspectRatio="xMidYMid meet"/></g>`;
+      tk.push({key: i, ship: p.ship, c: s.c, x: px, y: py, big: i === G.cur});
+      // ombre + anneau de couleur sous le vaisseau ; l'image seulement si la 3D n'est pas prête (repli)
+      h += `<ellipse cx="${px}" cy="${py + 4}" rx="${R * 1.05}" ry="${R * .62}" fill="#000" fill-opacity=".55" stroke="${s.c}" stroke-width="3" stroke-opacity=".9"/>` +
+           (S3.ok.includes(p.ship) ? "" : `<image href="${shipImg(s)}" x="${px - R * 1.15}" y="${py - R * 1.5}" width="${R * 2.3}" height="${R * 2.3}" preserveAspectRatio="xMidYMid meet"/>`);
     });
   }
+  S3.pending = tk; if (S3.set) S3.set(tk);
   if (G.marks) for (const [x, y, n] of G.marks) h += `<g class="mk" data-n="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="38" fill="#fff" fill-opacity=".01" stroke="#c58cff" stroke-width="4" stroke-dasharray="8 5"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></circle><circle cx="${x + 30}" cy="${y - 30}" r="15" fill="#9b59d0" stroke="#fff" stroke-width="3"/><text x="${x + 30}" y="${y - 23}" font-size="19" font-weight="700" text-anchor="middle" fill="#fff" font-family="Antonio,sans-serif">${n}</text></g>`;
   ov.innerHTML = h;
   ov.querySelectorAll(".mk").forEach(el => el.onclick = () => { if (G.choose) G.choose(+el.dataset.n); });
@@ -170,10 +195,32 @@ function draw() {
     keep.map(t => `<span style="--c:var(--q)">Carte gardée : ${esc(t)}</span>`).join("");
   save();
 }
-function focusOn(p, now) {
+// caméra douce : glisse en continu vers sa cible ; pendant un déplacement (soft) elle ne bouge
+// que si le vaisseau approche du bord de l'écran, puis le recentre d'un seul mouvement
+let camT = null, camRun = false;
+function camLoop() {
+  const w = $("#wrap");
+  if (!camT) { camRun = false; return; }
+  const dl = camT.l - w.scrollLeft, dt = camT.t - w.scrollTop;
+  if (Math.abs(dl) < 1 && Math.abs(dt) < 1) { w.scrollTo(camT.l, camT.t); camT = null; camRun = false; return; }
+  w.scrollTo(w.scrollLeft + dl * 0.09, w.scrollTop + dt * 0.09);
+  requestAnimationFrame(camLoop);
+}
+["pointerdown", "wheel", "touchstart"].forEach(e => $("#wrap").addEventListener(e, () => camT = null, {passive: true}));
+function focusOn(p, now, soft) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
   const [x, y] = xy(p), st = $("#stage");
-  w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: now ? "auto" : "smooth"});
+  const sx = x / D.W * st.clientWidth, sy = y / D.H * st.clientHeight;
+  if (soft) {
+    // zone calme au centre : tant que le vaisseau y reste, la caméra ne bouge pas
+    const cl = camT ? camT.l : w.scrollLeft, ct = camT ? camT.t : w.scrollTop;
+    const rx = (sx - cl) / w.clientWidth, ry = (sy - ct) / w.clientHeight;
+    if (rx > .22 && rx < .78 && ry > .22 && ry < .78) return;
+  }
+  const l = Math.max(0, Math.min(st.clientWidth - w.clientWidth, sx - w.clientWidth / 2));
+  const t = Math.max(0, Math.min(st.clientHeight - w.clientHeight, sy - w.clientHeight / 2));
+  if (now) { camT = null; w.scrollTo(l, t); return; }
+  camT = {l, t}; if (!camRun) { camRun = true; requestAnimationFrame(camLoop); }
 }
 function setDie(n) {
   const on = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n] || [];
@@ -184,9 +231,20 @@ function buttons(list) {
   list.forEach((b, i) => $("#b" + i).onclick = () => { if (!busy) b.f(); });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let FLIP = null;   // dos de la carte qu'on vient de piger, à retourner
 function modal(html, btns) {
   return new Promise(res => {
-    $("#mbox").innerHTML = html + `<div class="row">${btns.map((b, i) => `<button id="m${i}" class="${b.cl || ""}">${esc(b.t)}</button>`).join("")}</div>`;
+    const row = `<div class="row">${btns.map((b, i) => `<button id="m${i}" class="${b.cl || ""}">${esc(b.t)}</button>`).join("")}</div>`;
+    const cut = html.indexOf("<!--/card-->");
+    if (FLIP && cut > 0) {
+      // retournement 3D : dos -> face texte
+      // la carte reste face cachée : on la retourne quand on veut (suspense !)
+      $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}<div class="ff">${html.slice(0, cut)}</div></div></div><div class="after">${html.slice(cut)}${row}</div>` +
+        `<div class="row turn"><button class="pk" id="mTurn">Retourner la carte</button></div>`;
+      FLIP = null;
+      const turn = () => { const f = $("#mbox .flip"); if (f.classList.contains("go")) return; f.classList.add("go"); $("#mbox .turn").remove(); };
+      $("#mTurn").onclick = turn; $("#mbox .flip").onclick = turn;
+    } else { FLIP = null; $("#mbox").innerHTML = html + row; }
     $("#modal").classList.add("on");
     btns.forEach((b, i) => $("#m" + i).onclick = () => { $("#modal").classList.remove("on"); res(b.v); });
   });
@@ -216,7 +274,7 @@ async function walk(p, n, anim = true) {
     if (nx === "fin") { p.done = true; draw(); return; }
     // en reculant sur une branche on revient sur la piste commune
     p.pos = nx;
-    if (anim) { draw(); focusOn(p); await wait(380); }
+    if (anim) { draw(); focusOn(p, false, true); await wait(380); }
   }
   draw();
 }
@@ -226,6 +284,12 @@ function blockBack(p, isCard) {
   const a = p.keep.indexOf("keepAnti");
   if (a >= 0) { p.keep.splice(a, 1); log(`${p.name} utilise l'anomalie d'anti-temps.`); return "Ta carte « Anomalie d'anti-temps » annule l'effet, puis tu la défausses."; }
   return null;
+}
+// nombre de cases à faire pour arriver au bout (Infinity si l'embranchement n'est pas encore choisi)
+function toEnd(p) {
+  let pos = p.pos;
+  for (let n = 1; n <= 60; n++) { const q = next(pos, p.branch, 1); if (q === "fin") return n; if (q === "fork") return Infinity; pos = q; }
+  return Infinity;
 }
 async function back(p, n, fromCell) {
   if (fromCell && has(p, "half")) n = Math.floor(n / 2);
@@ -281,12 +345,12 @@ async function land(p, depth = 0) {
 function qCardHtml(i) {
   const [kind, title, story, eff, series, ep, year] = D.q[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
   return `<div class="card" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "MALUS"}</span><span style="font-style:italic;font-family:serif">Q</span></div>
-  <h3>${esc(title)}</h3><p>${esc(story)}</p><div class="eff">${esc(eff)}</div><div class="src">Star Trek : ${esc(series)} · « ${esc(ep)} » · ${esc(year)}</div></div>`;
+  <h3>${esc(title)}</h3><p>${esc(story)}</p><div class="eff">${esc(eff)}</div><div class="src">Star Trek : ${esc(series)} · « ${esc(ep)} » · ${esc(year)}</div></div><!--/card-->`;
 }
 function sCardHtml(i) {
   const [kind, sys, title, eff, dur] = D.sc[i], c = kind === "bonus" ? "var(--gr)" : "var(--rd)";
   return `<div class="card sc" style="--c:${c}"><div class="lab"><span>${kind === "bonus" ? "BONUS" : "AVARIE"}</span><span style="font-size:13px;letter-spacing:0">${esc(sys.toUpperCase())}</span></div>
-  <p style="color:#e2b23a;margin:8px 0 0;font-size:12px;letter-spacing:1px">RAPPORT DE M. SCOTTY · INGÉNIERIE</p><h3>${esc(title)}</h3><div class="eff">${esc(eff)}</div><p style="margin-top:10px;color:#e2b23a">Durée : <b>${esc(dur)}</b></p></div>`;
+  <p style="color:#e2b23a;margin:8px 0 0;font-size:12px;letter-spacing:1px">RAPPORT DE M. SCOTTY · INGÉNIERIE</p><h3>${esc(title)}</h3><div class="eff">${esc(eff)}</div><p style="margin-top:10px;color:#e2b23a">Durée : <b>${esc(dur)}</b></p></div><!--/card-->`;
 }
 const pick = (name, src) => { if (!G[name].length) G[name] = deck(src.length); return G[name].pop(); };
 async function flipBack(img, c) {
@@ -296,11 +360,13 @@ async function flipBack(img, c) {
   busy = false;
   await new Promise(res => { G.pick = res; buttons([{t: "Piger une carte", cl: k === "q" ? "pk" : "", f: res}]); });
   busy = true; G.pend = null; G.pick = null; buttons([]); draw();
-  $("#mbox").innerHTML = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
-  $("#modal").classList.add("on"); await wait(1600); $("#modal").classList.remove("on");
+  // la carte arrive face cachée, puis se retourne dans modal()
+  FLIP = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
+  // (la carte s'affiche une seule fois, dans modal(), pour éviter l'animation en double)
 }
 function focusPile(k) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
+  camT = null;
   const st = $("#stage"), x = PILES[k][0] + 67, y = PILES[k][1] + 92;
   w.scrollTo({left: x / D.W * st.clientWidth - w.clientWidth / 2, top: y / D.H * st.clientHeight - w.clientHeight / 2, behavior: "smooth"});
 }
@@ -427,10 +493,15 @@ function idle() {
   }
   const b = [{t: "Lancer le dé", f: roll}];
   if (has(p, "tele5")) b.push({t: "Téléporter 5 cases", cl: "gr", f: tele});
-  say(`À toi, ${esc(p.name)} ! Touche « Lancer le dé ».`); buttons(b);
+  const e = toEnd(p);
+  say(`À toi, ${esc(p.name)} ! Touche « Lancer le dé ».` + (e <= 6 ? ` 🎯 Il te faut exactement <b>${e}</b> pour arriver au bout !` : "")); buttons(b);
 }
 function free(p) { p.jail = null; /* on repart de la case prison où on a été capturé */ log(`${p.name} sort de prison.`); draw(); focusOn(p); }
 async function rollDie() {
+  if (window.dice3d) {   // dé 3D qui roule sur le plateau (dice3d.js)
+    const v = 1 + (Math.random() * 6 | 0); setDie(v);
+    try { await window.dice3d.roll(v); return v; } catch (e) {}
+  }
   const d = $("#die"); d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll");
   let v = 1; for (let k = 0; k < 10; k++) { v = 1 + (Math.random() * 6 | 0); setDie(v); await wait(60 + k * 12); }
   await wait(500);
@@ -463,6 +534,12 @@ async function roll() {
   }
   say(`Tu fais <b>${d}</b>${note.length ? " · " + note.join(" · ") + ` → <b>${m}</b>` : ""}.`);
   log(`${p.name} lance ${d}${m !== d ? " (effet : " + m + ")" : ""}.`);
+  // règle : pour finir, il faut le nombre exact de cases qui restent
+  const e = toEnd(p);
+  if (m > e) {
+    say(`Tu fais <b>${d}</b>${m !== d ? ` → <b>${m}</b>` : ""}… 🎯 Il te faut exactement <b>${e}</b> pour arriver au bout ! Ton vaisseau reste sur place.`);
+    log(`${p.name} fait ${m}, il fallait ${e} pour finir : reste sur place.`); busy = false; return endTurn(p);
+  }
   if (m < 0) { const b = blockBack(p); if (b) say(b); else await walk(p, m); }
   else await walk(p, m);
   await afterMove(p); busy = false;
