@@ -90,6 +90,7 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="data.js"></script>
 <script type="module" src="ships3d.js"></script>
+<script type="module" src="dice3d.js"></script>
 <script>
 {
 const D = DATA, $ = s => document.querySelector(s);
@@ -444,6 +445,10 @@ function idle() {
 }
 function free(p) { p.jail = null; /* on repart de la case prison où on a été capturé */ log(`${p.name} sort de prison.`); draw(); focusOn(p); }
 async function rollDie() {
+  if (window.dice3d) {   // dé 3D qui roule sur le plateau (dice3d.js)
+    const v = 1 + (Math.random() * 6 | 0); setDie(v);
+    try { await window.dice3d.roll(v); return v; } catch (e) {}
+  }
   const d = $("#die"); d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll");
   let v = 1; for (let k = 0; k < 10; k++) { v = 1 + (Math.random() * 6 | 0); setDie(v); await wait(60 + k * 12); }
   await wait(500);

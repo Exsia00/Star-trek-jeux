@@ -3,7 +3,7 @@
 const CACHE = "star-trek-jeu";
 const FILES = ["./", "index.html", "data.js", "board.svg", "manifest.webmanifest",
   "img/pion_a.png", "img/pion_b.png", "img/pion_c.png", "img/pion_d.png", "img/pion_dis.png", "img/pion_voy.png",
-  "ships3d.js", "lib/three.module.min.js", "pions/a.js", "pions/b.js", "pions/c.js", "pions/d.js", "pions/dis.js", "pions/voy.js",
+  "ships3d.js", "dice3d.js", "lib/three.module.min.js", "pions/a.js", "pions/b.js", "pions/c.js", "pions/d.js", "pions/dis.js", "pions/voy.js",
   "img/qback.jpg", "img/qdos.jpg", "img/scback.jpg", "img/scdos.jpg",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
