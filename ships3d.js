@@ -28,7 +28,7 @@ if (renderer) {
   const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -500, 500);
   cam.position.z = 100;
 
-  const geo = {}, wanted = new Set(), ships = new Map();
+  const geo = {}, line = {}, wanted = new Set(), ships = new Map();
   let targets = [], colors = [];
 
   async function load(i) {
@@ -41,13 +41,14 @@ if (renderer) {
     const idx = nv > 65535 ? new Uint32Array(buf, 8 + nv * 12, nt * 3) : new Uint16Array(buf, 8 + nv * 12, nt * 3);
     let g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g = g.toNonIndexed(); g.computeVertexNormals();
+    g.computeVertexNormals(); line[i] = g;            // normales lisses pour le contour
+    g = g.toNonIndexed(); g.computeVertexNormals();   // facettes nettes pour le vaisseau
     geo[i] = g; sync();
   }
 
   // couleur : socle plein, coque teintée
   function paint(g, hex) {
-    const C = new THREE.Color(hex), H = new THREE.Color(0xeef2f8).lerp(C, 0.8), B = C.clone().multiplyScalar(0.8);
+    const C = new THREE.Color(hex), H = C.clone(), B = C.clone().multiplyScalar(0.55);   // couleurs vives
     const p = g.attributes.position, col = new Float32Array(p.count * 3);
     for (let t = 0; t < p.count; t += 3) {
       const k = Math.min(p.getZ(t), p.getZ(t + 1), p.getZ(t + 2)) < 3.2 ? B : H;
@@ -56,11 +57,15 @@ if (renderer) {
     const out = g.clone(); out.setAttribute("color", new THREE.BufferAttribute(col, 3)); return out;
   }
 
+  const OUTLINE = new THREE.MeshBasicMaterial({color: 0x05060c, side: THREE.BackSide});
+  OUTLINE.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * 0.45;"); };
   function make(t) {
     const root = new THREE.Group(), tilt = new THREE.Group(), yaw = new THREE.Group();
-    const mesh = new THREE.Mesh(paint(geo[t.ship], t.c), new THREE.MeshStandardMaterial({vertexColors: true, metalness: 0.3, roughness: 0.45}));
+    const mesh = new THREE.Mesh(paint(geo[t.ship], t.c), new THREE.MeshStandardMaterial({vertexColors: true, metalness: 0.15, roughness: 0.4}));
     mesh.scale.setScalar(MM);
-    tilt.rotation.x = -TILT; yaw.add(mesh); tilt.add(yaw); root.add(tilt); scene.add(root);
+    // contour foncé autour du vaisseau pour qu'il se détache du plateau
+    const edge = new THREE.Mesh(line[t.ship], OUTLINE); edge.scale.setScalar(MM);
+    tilt.rotation.x = -TILT; yaw.add(edge); yaw.add(mesh); tilt.add(yaw); root.add(tilt); scene.add(root);
     return {root, tilt, yaw, x: t.x, y: t.y, h: Math.PI / 3, ph: Math.random() * 6, s: 1};
   }
 
