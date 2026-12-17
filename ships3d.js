@@ -48,7 +48,7 @@ if (renderer) {
 
   // couleur : socle plein, coque teintée
   function paint(g, hex) {
-    const C = new THREE.Color(hex), H = C.clone(), B = C.clone().multiplyScalar(0.55);   // couleurs vives
+    const C = new THREE.Color(hex), H = C.clone().lerp(new THREE.Color(0xa8acb4), 0.18), B = C.clone().multiplyScalar(0.55);   // couleurs franches, un peu adoucies
     const p = g.attributes.position, col = new Float32Array(p.count * 3);
     for (let t = 0; t < p.count; t += 3) {
       const k = Math.min(p.getZ(t), p.getZ(t + 1), p.getZ(t + 2)) < 3.2 ? B : H;
