@@ -89,6 +89,7 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 </div>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <script src="data.js"></script>
+<script type="module" src="ships3d.js"></script>
 <script>
 {
 const D = DATA, $ = s => document.querySelector(s);
@@ -101,6 +102,8 @@ const SHIPS = [
   {id:"voy", name:"Voyager", img:"img/pion_voy.png", c:"#cc99cc"}];
 const DELTA = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80"><path d="M30,2 C40,30 48,52 58,78 C46,66 38,60 30,58 C22,60 14,66 2,78 C12,52 20,30 30,2 Z" fill="#e2b23a"/></svg>');
 const shipImg = s => s.img || DELTA;
+const S3 = window.ships3d = window.ships3d || {ok: []};   // pions 3D (ships3d.js)
+S3.redraw = () => { if (G) draw(); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = t => +((t.match(/\d+/) || [0])[0]);
 const KEY = "st-jeu-v1";
@@ -143,18 +146,21 @@ function draw() {
   const cp = P();
   if (!cp.jail && !cp.done) { const [x, y] = xy(cp); h += `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 6"><animate attributeName="r" values="40;48;40" dur="1.6s" repeatCount="indefinite"/></circle>`; }
   // regroupe les pions par position
-  const groups = {};
+  const groups = {}, tk = [];
   G.players.forEach((p, i) => { const k = xy(p).join(","); (groups[k] = groups[k] || []).push(i); });
   for (const k in groups) {
     const [x, y] = k.split(",").map(Number), g = groups[k];
     g.forEach((i, j) => {
       const p = G.players[i], s = SHIPS[p.ship], n = g.length;
-      const a = n > 1 ? (j / n) * Math.PI * 2 - Math.PI / 2 : 0, r = n > 1 ? 24 : 0;
+      const a = n > 1 ? (j / n) * Math.PI * 2 - Math.PI / 2 : 0, r = n > 1 ? 34 : 0;
       const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, R = i === G.cur ? 30 : 25;
-      h += `<g><circle cx="${px}" cy="${py}" r="${R}" fill="#0b0b12" stroke="${s.c}" stroke-width="5"/>` +
-           `<image href="${shipImg(s)}" x="${px - R * .92}" y="${py - R * .92}" width="${R * 1.84}" height="${R * 1.84}" preserveAspectRatio="xMidYMid meet"/></g>`;
+      tk.push({key: i, ship: p.ship, c: s.c, x: px, y: py, big: i === G.cur});
+      // ombre + anneau de couleur sous le vaisseau ; l'image seulement si la 3D n'est pas prête (repli)
+      h += `<ellipse cx="${px}" cy="${py + 4}" rx="${R * 1.05}" ry="${R * .62}" fill="#000" fill-opacity=".55" stroke="${s.c}" stroke-width="3" stroke-opacity=".9"/>` +
+           (S3.ok.includes(p.ship) ? "" : `<image href="${shipImg(s)}" x="${px - R * 1.15}" y="${py - R * 1.5}" width="${R * 2.3}" height="${R * 2.3}" preserveAspectRatio="xMidYMid meet"/>`);
     });
   }
+  S3.pending = tk; if (S3.set) S3.set(tk);
   if (G.marks) for (const [x, y, n] of G.marks) h += `<g class="mk" data-n="${n}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="38" fill="#fff" fill-opacity=".01" stroke="#c58cff" stroke-width="4" stroke-dasharray="8 5"><animate attributeName="stroke-opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></circle><circle cx="${x + 30}" cy="${y - 30}" r="15" fill="#9b59d0" stroke="#fff" stroke-width="3"/><text x="${x + 30}" y="${y - 23}" font-size="19" font-weight="700" text-anchor="middle" fill="#fff" font-family="Antonio,sans-serif">${n}</text></g>`;
   ov.innerHTML = h;
   ov.querySelectorAll(".mk").forEach(el => el.onclick = () => { if (G.choose) G.choose(+el.dataset.n); });
