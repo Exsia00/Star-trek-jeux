@@ -73,8 +73,12 @@ button.alt{background:var(--bl)}button.pk{background:var(--pk)}button.rd{backgro
 .flip.go .fin{transform:rotateY(180deg);animation:lift 1s}
 .flip.go .fin>.back{animation:none}
 @keyframes lift{0%{scale:1}45%{scale:1.12}100%{scale:1}}
-.after{opacity:1}
+.flip{cursor:pointer}
+.flip:not(.go) .fin>.back{animation:fl 1s,pulse 1.6s 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 46px var(--c)}}
+.flip:not(.go)+.after{display:none}
 .flip.go+.after{animation:aft 1.3s both}
+.turn{justify-content:center}
 @keyframes aft{0%,70%{opacity:0}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.flip .fin{transition:none}.flip.go .fin{animation:none}}
 .setup label{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:20px}
@@ -212,9 +216,12 @@ function modal(html, btns) {
     const cut = html.indexOf("<!--/card-->");
     if (FLIP && cut > 0) {
       // retournement 3D : dos -> face texte
-      $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}<div class="ff">${html.slice(0, cut)}</div></div></div><div class="after">${html.slice(cut)}${row}</div>`;
-      FLIP = null; void $("#mbox").offsetWidth;
-      requestAnimationFrame(() => requestAnimationFrame(() => $("#mbox .flip").classList.add("go")));
+      // la carte reste face cachée : on la retourne quand on veut (suspense !)
+      $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}<div class="ff">${html.slice(0, cut)}</div></div></div><div class="after">${html.slice(cut)}${row}</div>` +
+        `<div class="row turn"><button class="pk" id="mTurn">🔄 Retourner la carte</button></div>`;
+      FLIP = null;
+      const turn = () => { const f = $("#mbox .flip"); if (f.classList.contains("go")) return; f.classList.add("go"); $("#mbox .turn").remove(); };
+      $("#mTurn").onclick = turn; $("#mbox .flip").onclick = turn;
     } else { FLIP = null; $("#mbox").innerHTML = html + row; }
     $("#modal").classList.add("on");
     btns.forEach((b, i) => $("#m" + i).onclick = () => { $("#modal").classList.remove("on"); res(b.v); });
@@ -334,7 +341,7 @@ async function flipBack(img, c) {
   // la carte arrive face cachée, puis se retourne dans modal()
   FLIP = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
   $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}</div></div>`;
-  $("#modal").classList.add("on"); await wait(1100);
+  $("#modal").classList.add("on"); await wait(300);
 }
 function focusPile(k) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
