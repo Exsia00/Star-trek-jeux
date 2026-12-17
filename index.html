@@ -218,7 +218,7 @@ function modal(html, btns) {
       // retournement 3D : dos -> face texte
       // la carte reste face cachée : on la retourne quand on veut (suspense !)
       $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}<div class="ff">${html.slice(0, cut)}</div></div></div><div class="after">${html.slice(cut)}${row}</div>` +
-        `<div class="row turn"><button class="pk" id="mTurn">🔄 Retourner la carte</button></div>`;
+        `<div class="row turn"><button class="pk" id="mTurn">Retourner la carte</button></div>`;
       FLIP = null;
       const turn = () => { const f = $("#mbox .flip"); if (f.classList.contains("go")) return; f.classList.add("go"); $("#mbox .turn").remove(); };
       $("#mTurn").onclick = turn; $("#mbox .flip").onclick = turn;
@@ -340,8 +340,7 @@ async function flipBack(img, c) {
   busy = true; G.pend = null; G.pick = null; buttons([]); draw();
   // la carte arrive face cachée, puis se retourne dans modal()
   FLIP = `<div class="back" style="--c:${c};background-image:url(${img})"></div>`;
-  $("#mbox").innerHTML = `<div class="flip"><div class="fin">${FLIP}</div></div>`;
-  $("#modal").classList.add("on"); await wait(300);
+  // (la carte s'affiche une seule fois, dans modal(), pour éviter l'animation en double)
 }
 function focusPile(k) {
   const w = $("#wrap"); if (w.classList.contains("all")) return;
